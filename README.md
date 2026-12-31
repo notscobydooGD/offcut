@@ -48,7 +48,8 @@ Opening `index.html` directly also works, except for the features that load a mo
 | `js/auto.js` | Auto edit |
 | `js/create.js` | Things made by asking Claude, and the cover picker |
 | `js/more.js` | Speed curves, colour grading, sound bars, split screen, zooms, counters, groups, more effects and sounds |
-| `js/tour.js` | The skippable tutorial |
+| `js/tour.js` | The skippable tutorial and its moving pictures |
+| `stamp.py` | Run `python3 stamp.py .` before each upload, so browsers never mix old and new files |
 | `js/triggers.js` | Move triggers and saved animations |
 | `js/crop.js` | The Resize screen for one clip |
 | `js/export.js` | MP4, WebM, GIF, PNG, sound and subtitle export |

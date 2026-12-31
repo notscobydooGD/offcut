@@ -5,7 +5,7 @@ const strip = k => `#strip [data-tool="${k}"]`, rail = k => `#rail button[data-t
 /* [chapter, title, words, places to point at (first one on screen wins), needs a clip selected] */
 const TOUR = [
   ['The basics', 'Add your videos', 'Tap here to bring in videos and photos. They stay on your device.', ['#empty:not([hidden])', '.addmain', rail('media')]],
-  ['The basics', 'The timeline', () => phone() ? 'Slide it to move through your video. Pinch to zoom. Hold a clip to pick it up, and drag its ends to trim it.' : 'Click to move through your video. Drag clips to move them, and drag their ends to trim.', ['#tl']],
+  ['The basics', 'The timeline', () => phone() ? 'Slide it to move through your video. Pinch to zoom, or tap Fit to see it all. Hold a clip to pick it up, and drag its ends to trim it.' : 'Click to move through your video. Drag clips to move them, and drag their ends to trim.', ['#tl']],
   ['The basics', 'The picture', 'Tap something here to select it, then drag to move it. Drag a corner to resize it, or the round handle to turn it.', ['#stage']],
   ['The basics', 'Undo', 'Made a mistake? Undo it here. You can go back a long way.', ['#undo']],
   ['Clip tools', 'Tools for one clip', 'Tap a clip and these tools appear. Slide the row sideways to see them all.', ['#strip', '#insp'], 1],

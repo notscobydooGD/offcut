@@ -51,7 +51,11 @@ function paintClip(c, e, a, b) {
 }
 function placeHead() { if (TL.c) { if (!TL.hold && !TL.byHand) syncScroll(); return; } const x = tx(S.t); $('#ph').style.transform = `translateX(${x}px)`; }
 function follow() { if (!S.playing || TL.c) return; const sc = $('#tlscroll'), x = tx(S.t); if (x > sc.scrollLeft + sc.clientWidth * .92 || x < sc.scrollLeft + TL.head) sc.scrollLeft = x - TL.head - sc.clientWidth * .1; }
-function zoomTo(p, anchor) { const sc = $('#tlscroll'); p = clamp(p, .2, 3000); if (TL.c) { S.pps = p; renderTL(); return; } anchor ??= S.t; const off = tx(anchor) - sc.scrollLeft; S.pps = p; $('#zoom').value = Math.log(p); renderTL(); sc.scrollLeft = tx(anchor) - off; }
+/** On a phone, the furthest out you can go: the whole video still fills a good part of the screen, so it never shrinks to a sliver. */
+const leastZoom = () => Math.min(40, $('#tlscroll').clientWidth * .3 / Math.max(1, projDur()));
+/** Everything on screen at once, wherever the playhead is. */
+const zoomAll = () => TL.c ? zoomTo(Math.min(62, $('#tlscroll').clientWidth * .46 / Math.max(1, projDur()))) : zoomFit();
+function zoomTo(p, anchor) { const sc = $('#tlscroll'); p = clamp(p, TL.c ? leastZoom() : .2, 3000); if (TL.c) { S.pps = p; renderTL(); return; } anchor ??= S.t; const off = tx(anchor) - sc.scrollLeft; S.pps = p; $('#zoom').value = Math.log(p); renderTL(); sc.scrollLeft = tx(anchor) - off; }
 const zoomFit = () => { if (TL.c) { S.pps = clamp($('#tlscroll').clientWidth * 1.7 / Math.max(1, projDur()), 6, 62); renderTL(); return; } const w = $('#tlscroll').clientWidth - TL.head - 60; zoomTo(clamp(w / Math.max(.2, projDur()), .2, 400), 0); $('#tlscroll').scrollLeft = 0; };
 
 /* Snapping to clip edges, markers, the playhead and zero */
@@ -105,6 +109,7 @@ function initTimeline() {
   sc.addEventListener('dblclick', e => { const el = e.target.closest('.clip'), c = el && clipOf(el.dataset.id); if (c?.type === 'text') emit('edittext'); });
   sc.addEventListener('dragover', e => { e.preventDefault(); $('#tl').classList.add('over'); }); sc.addEventListener('dragleave', () => $('#tl').classList.remove('over'));
   sc.addEventListener('drop', async e => { e.preventDefault(); e.stopPropagation(); $('#tl').classList.remove('over'); $('#veil').hidden = true; const t = tAt(e), row = e.target.closest('.row')?.dataset.track, d = e.dataTransfer.getData('text/plain'); S.t = t; if (e.dataTransfer.files.length) { for (const m of await importFiles([...e.dataTransfer.files])) addMedia(m, row); commit(); } else if (d.startsWith('offcut:')) emit('dropitem', d.slice(7), row); });
+  $('#tl').append(h('div', { id: 'tlz', role: 'group', 'aria-label': 'Timeline zoom' }, h('button', { 'aria-label': 'Zoom out', title: 'Zoom out', onclick: () => zoomTo(S.pps / 1.6) }, '\u2212'), h('button', { class: 'fit', title: 'See the whole video', onclick: zoomAll }, 'Fit'), h('button', { 'aria-label': 'Zoom in', title: 'Zoom in', onclick: () => zoomTo(S.pps * 1.6) }, '+')));
   $('#zoom').addEventListener('input', e => zoomTo(Math.exp(+e.target.value))); on('change', renderTL); on('open', () => { renderTL(); zoomFit(); }); on('media', renderTL); on('thumbs', paintTL); on('sound', paintTL); on('time', () => { placeHead(); follow(); });
   on('select', () => { for (const [id, el] of TL.els) el.classList.toggle('sel', S.sel.has(id)); for (const b of $$('.tj')) b.classList.toggle('on', b.dataset.tj === S.transSel); });
 }

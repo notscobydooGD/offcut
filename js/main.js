@@ -57,6 +57,13 @@
   { const g = $('#grip'); let H = 0; try { H = +localStorage.offcutTl || 0; } catch { } const set = v => document.body.style.setProperty('--tl', clamp(v, 130, innerHeight * .6) + 'px'); if (H && innerWidth >= 700) set(H); g.addEventListener('pointerdown', e => { e.preventDefault(); const y = e.clientY, h0 = $('#tl').offsetHeight, mv = ev => set(h0 + y - ev.clientY), up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); try { localStorage.offcutTl = $('#tl').offsetHeight; } catch { } }; addEventListener('pointermove', mv); addEventListener('pointerup', up); }); }
 
   addEventListener('pagehide', () => { try { delete localStorage.offcutBoot; } catch { } }); addEventListener('beforeunload', () => { saveNow(); }); addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+  /* The page itself never zooms: Safari ignores the usual setting for that, and a zoomed page hides half the buttons.
+     If it is zoomed anyway (Safari can bring that back after a reload), put it right, and let a pinch through in case that fails. */
+  const vv = self.visualViewport, big = () => !!vv && vv.scale > 1.02, meta = $('meta[name=viewport]'), was = meta?.content; let zq;
+  for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => { if (!big()) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable && !big()) e.preventDefault(); }, { passive: false });
+  const unzoom = () => { document.documentElement.classList.toggle('zoomed', big()); clearTimeout(zq); if (big() && meta) zq = setTimeout(() => { if (!big()) return; meta.content = was + ',minimum-scale=1,user-scalable=no'; setTimeout(() => meta.content = was, 300); }, 350); };
+  vv?.addEventListener('resize', unzoom); unzoom();
   const start = async d => {
     try { Object.assign(EX, JSON.parse(localStorage.offcutEx || '{}')); } catch { } $('#qual').append(document.createTextNode(qualText()));
     /* Undo, redo and snapping sit beside the player on a phone and in the top bar on a computer. */

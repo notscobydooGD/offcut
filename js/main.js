@@ -64,7 +64,7 @@
     initStage(); initHandles(); initTimeline(); let p = d?.p, last = false; try { last = localStorage.offcutBoot != null; localStorage.offcutBoot = String(Date.now()); } catch { } /* Marks a start that has not finished. A start that crashes leaves it set, and the next start does not reopen that same project. */
     if (!p) try { const id = localStorage.offcutLast, r = id && await store('projects', 'readonly', s => s.get(id)); if (r) p = JSON.parse(r.json); } catch { }
     const skip = last && !d?.p && !!p; if (skip) p = null;
-    if (p) await loadProject(p); else openProject(skip ? newProject('My edit') : sample()); renderLib(); if (!d?.p && !p) { S.t = 1.9; draw(); emit('time'); } document.body.classList.add('ready'); if (!d?.p && !tourSeen()) setTimeout(startTour, 700);
+    if (p) await loadProject(p); else openProject(skip ? newProject('My edit') : sample()); renderLib(); if (!d?.p && !p) { S.t = 1.9; draw(); emit('time'); } document.body.classList.add('ready'); if (!resumeAsk() && !d?.p && !tourSeen()) setTimeout(startTour, 700);
     prepQ.then(() => { try { delete localStorage.offcutBoot; } catch { } }); if (skip) setTimeout(() => toast('Offcut could not finish opening your last project, so it started a new one. That project is still under Your projects.'), 600);
     let bp = innerWidth < 1080; S.sheet = false; document.body.classList.remove('sheet'); addEventListener('resize', () => { const n = innerWidth < 1080; if (n !== bp) { bp = n; if (!n && S.tab === 'edit') setTab('media'); renderInsp(); } renderTL(); });
   };

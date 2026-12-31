@@ -48,6 +48,7 @@ Opening `index.html` directly also works, except for the features that load a mo
 | `js/auto.js` | Auto edit |
 | `js/create.js` | Things made by asking Claude, and the cover picker |
 | `js/more.js` | Speed curves, colour grading, sound bars, split screen, zooms, counters, groups, more effects and sounds |
+| `js/connect.js` | Connecting to the person's own Claude: on claude.ai, with an API key, or by copy and paste |
 | `js/tour.js` | The skippable tutorial and its moving pictures |
 | `stamp.py` | Run `python3 stamp.py .` before each upload, so browsers never mix old and new files |
 | `js/triggers.js` | Move triggers and saved animations |
@@ -58,7 +59,7 @@ Opening `index.html` directly also works, except for the features that load a mo
 ## Limits worth knowing
 
 - Auto captions and text to speech are English only. "Captions from a script" times any language from pasted text.
-- "Make with AI" and "Ask for a change" ask Claude, so they only work where Offcut is opened as a page on claude.ai. Everything else works anywhere.
+- "Make with AI" and "Ask for a change" need Claude connected (Connect Claude in the tool row). An API key is kept only in the browser, never in a project file. `vendor/anthropic.js` is Anthropic's own library, loaded only when a key is used.
 - Background removal is best with one clear subject. Fine hair and fast movement leave rough edges.
 - Projects are saved in this browser. Clearing site data removes them, so save a project file for backups.
 - Which formats open depends on the browser. MP4 (H.264) and WebM are the safe choices.

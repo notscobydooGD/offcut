@@ -24,25 +24,40 @@ const draw = () => { dirty = true; };
 function vidFor(c, m) {
   let v = vids.get(c.id); if (v && v.m === m) { v.used = performance.now(); return v; }
   if (vids.size > (phone() ? 3 : 9)) { const o = [...vids].sort((a, b) => a[1].used - b[1].used)[0]; if (performance.now() - o[1].used > 400) dropVid(o[0]); }
-  const el = document.createElement('video'); el.muted = true; el.playsInline = true; el.preload = 'auto'; el.src = m.url; v = { el, m, ver: 0, used: performance.now(), want: null };
-  el.addEventListener('seeked', () => { v.ver++; if (v.want != null && Math.abs(v.want - el.currentTime) > .012) { const w = v.want; v.want = null; el.currentTime = w; } draw(); }); el.addEventListener('loadeddata', () => { v.ver++; draw(); });
+  const el = document.createElement('video'); el.muted = true; el.playsInline = true; el.preload = 'auto'; el.src = m.url; v = { el, m, ver: 0, used: performance.now(), want: null, lag: .1, sought: 0, rate: 1, frames: !!el.requestVideoFrameCallback };
+  /* Count real new frames, so each is sent to the graphics chip once and no more. */
+  if (v.frames) { const tick = () => { v.ver++; el.requestVideoFrameCallback(tick); }; el.requestVideoFrameCallback(tick); }
+  el.addEventListener('seeked', () => { v.ver++; if (v.sought) v.lag = clamp(lerp(v.lag, (performance.now() - v.sought) / 1000, .6), .03, 1.2); if (v.want != null && Math.abs(v.want - el.currentTime) > .012) { const w = v.want; v.want = null; el.currentTime = w; } draw(); }); el.addEventListener('loadeddata', () => { v.ver++; draw(); });
   vids.set(c.id, v); return v;
 }
 function dropVid(id) { const v = vids.get(id); if (!v) return; v.el.pause(); v.el.removeAttribute('src'); v.el.load(); vids.delete(id); }
 function seekVid(v, s) { if (Math.abs(v.el.currentTime - s) < .008) return; if (v.el.seeking) v.want = s; else { v.want = null; v.el.currentTime = s; } }
 /** Point every nearby video element at the right moment. */
+/** Keep a playing video beside the sound. A jump freezes the picture for as long as the phone takes to find the spot (half a second on some),
+    so small gaps are closed by running slightly fast or slow, and a jump is kept for when the video is truly in the wrong place. */
+function keepUp(v, s, sp) {
+  const el = v.el, now = performance.now(); if (el.seeking) return; const off = s - el.currentTime, far = (el.paused ? .25 : .9) * Math.max(1, sp);
+  if (Math.abs(off) > far && (el.paused || now - v.sought > 1500)) { v.sought = now; el.currentTime = clamp(s + (el.paused ? 0 : v.lag * sp), 0, v.m.dur - .02); }
+  const gap = off / Math.max(.2, sp), nudge = Math.abs(gap) < (v.rate === 1 ? .07 : .025) ? 1 : 1 + Math.sign(gap) * clamp(Math.ceil(Math.abs(gap) * 12) / 10, .1, .5);
+  v.rate = nudge; const r = clamp(sp * nudge, .0625, 16); if (Math.abs(el.playbackRate - r) > .02 * r) el.playbackRate = r; if (el.paused) el.play().catch(() => { });
+}
+/** Get the pictures moving before the sound starts, so they set off together. */
+async function primeVideos(t) {
+  const go = []; for (const e of stackAt(t)) for (const c of [e.a, e.b]) if (c?.type === 'video' && !c.reverse) { const m = media.get(c.media); if (!m) continue; const v = vidFor(c, m), sp = (srcAt(c, t + .05) - srcAt(c, t - .05)) / .1; if (sp > 8 || sp < .07) continue; const s = clamp(srcAt(c, t), 0, m.dur - .02); if (Math.abs(v.el.currentTime - s) > .1 && !v.el.seeking) v.el.currentTime = s; v.el.playbackRate = clamp(sp, .0625, 16); go.push(v.el.play().catch(() => { })); }
+  if (go.length) await Promise.race([Promise.all(go), wait(450)]);
+}
 function steerVideos(t) {
   const need = new Set(); for (const e of stackAt(t)) for (const c of [e.a, e.b]) if (c?.type === 'video') need.add(c);
-  for (const c of S.p.clips) if (c.type === 'video' && !need.has(c)) { const s = c.start - (c.trans && prevOf(c) ? c.trans.dur / 2 : 0); if (S.playing && s > t && s < t + 1.2) { const m = media.get(c.media); if (m) { const v = vidFor(c, m); v.el.pause(); seekVid(v, clamp(srcAt(c, s), 0, m.dur - .02)); } } else { const v = vids.get(c.id); if (v && !v.el.paused) v.el.pause(); } }
+  for (const c of S.p.clips) if (c.type === 'video' && !need.has(c)) { const s = c.start - (c.trans && prevOf(c) ? c.trans.dur / 2 : 0); if (S.playing && s > t && s < t + 1.2) { const m = media.get(c.media); if (m) { const v = vidFor(c, m), a = clamp(srcAt(c, s), 0, m.dur - .02); /* Lined up on its first frame, then set off a moment early, since a video takes a little while to get going. */ if (s - t < .1 && !c.reverse && v.el.readyState > 2 && !v.el.seeking) { if (v.el.paused) v.el.play().catch(() => { }); } else { if (!v.el.paused) v.el.pause(); seekVid(v, a); } } } else { const v = vids.get(c.id); if (v && !v.el.paused) v.el.pause(); } }
   for (const c of need) {
     const m = media.get(c.media); if (!m) continue; const v = vidFor(c, m), s = clamp(srcAt(c, t), 0, m.dur - .02), sp = (srcAt(c, t + .05) - srcAt(c, t - .05)) / .1;
     if (!S.playing || c.reverse || sp > 8 || sp < .07) { if (!v.el.paused) v.el.pause(); seekVid(v, s); continue; }
-    v.el.playbackRate = clamp(sp, .0625, 16); const off = Math.abs(v.el.currentTime - s); if (off > (v.el.paused ? .05 : .16 * Math.max(1, sp)) && !v.el.seeking) v.el.currentTime = s + (v.el.paused ? 0 : .03); if (v.el.paused) v.el.play().catch(() => { });
+    keepUp(v, s, sp);
   }
 }
 function previewSource(c, t) {
   const m = media.get(c.media); if (!m) return null; if (m.kind === 'image') return { key: m.id, src: m.pic || m.img, ver: 1, w: m.w, h: m.h };
-  const v = vids.get(c.id), key = 'v' + c.id + m.id; if (v && v.el.readyState >= 2 && !(v.el.seeking && !S.playing)) return { key, src: v.el, ver: S.playing ? undefined : v.ver, w: m.w, h: m.h };
+  const v = vids.get(c.id), key = 'v' + c.id + m.id; if (v && v.el.readyState >= 2 && !(v.el.seeking && !S.playing)) return { key, src: v.el, ver: S.playing && !v.frames ? undefined : v.ver, w: m.w, h: m.h };
   if (comp.tx.has(key)) return { key, src: null, w: m.w, h: m.h }; const s = srcAt(c, t), th = (m.thumbs || []).reduce((b, x) => !b || Math.abs(x.t - s) < Math.abs(b.t - s) ? x : b, null); return th && { key: 'th' + m.id, src: th.c, ver: th.t, w: m.w, h: m.h };
 }
 function loop() {
@@ -50,14 +65,14 @@ function loop() {
   if (S.playing) {
     S.t = Math.max(t0, t0 + AC.currentTime - clock0); const d = projDur();
     if (S.t >= d) { if (S.loop && d > .1) { seek(0); startMix(); } else { stop(); S.t = d; emit('time'); } }
-    const f = Math.floor(S.t * S.p.fps + 1e-6); if (f !== lastF) { lastF = f; dirty = true; emit('time'); }
+    const f = Math.floor(S.t * S.p.fps + 1e-6); if (f !== lastF) { lastF = f; dirty = true; emit('time'); } else if (TL.c) placeHead();
     drawMeter();
   }
-  if (dirty && comp && !EX.running && !comp.gone() && S.p) { dirty = false; const t = Math.min(S.t, Math.max(0, projDur() - 1e-3)); steerVideos(S.playing ? S.t : t); try { comp.frame(S.playing ? Math.floor(S.t * S.p.fps + 1e-6) / S.p.fps : t, previewSource); } catch (e) { if (!loop.told) { loop.told = 1; console.error(e); toast('The picture could not be drawn: ' + e.message.slice(0, 120)); } } if (!S.playing) drawHandles(); }
+  if (dirty && comp && !S.priming && !EX.running && !comp.gone() && S.p) { dirty = false; const t = Math.min(S.t, Math.max(0, projDur() - 1e-3)); steerVideos(S.playing ? S.t : t); try { comp.frame(S.playing ? Math.floor(S.t * S.p.fps + 1e-6) / S.p.fps : t, previewSource); } catch (e) { if (!loop.told) { loop.told = 1; console.error(e); toast('The picture could not be drawn: ' + e.message.slice(0, 120)); } } if (!S.playing) drawHandles(); }
 }
 function startMix() { stopMix(); if (!AC) return; clock0 = AC.currentTime + .05; t0 = S.t; const r = scheduleMix(AC, master, S.t, clock0, true); mix = r.nodes; if (r.busy) emit('busy', true); }
 function stopMix() { for (const n of mix || []) try { n.stop(); } catch { } mix = null; }
-async function play() { if (S.playing || !S.p.clips.length) return; audioCtx(); await AC.resume(); if (S.t >= projDur() - .03) S.t = 0; S.playing = true; startMix(); emit('play'); }
+async function play() { if (S.playing || S.priming || !S.p.clips.length) return; audioCtx(); if (S.t >= projDur() - .03) S.t = 0; S.priming = true; try { await Promise.all([AC.resume(), primeVideos(S.t)]); } finally { S.priming = false; } S.playing = true; startMix(); emit('play'); }
 function stop() { if (!S.playing) return; S.playing = false; stopMix(); for (const v of vids.values()) v.el.pause(); emit('play'); draw(); drawMeter(true); }
 const toggle = () => S.playing ? stop() : play();
 function seek(t) { S.t = clamp(t, 0, Math.max(projDur(), 0)); if (S.playing) startMix(); draw(); emit('time'); }

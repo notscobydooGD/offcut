@@ -7,7 +7,7 @@ Object.assign(RATIOS, { '3:4': [1080, 1440], '2:3': [1080, 1620], '2.35:1': [192
 
 /* ---------- Speed ---------- */
 /** Change how fast a clip plays while it keeps showing the same stretch of footage. */
-function retime(x, f) { const L = srcLen(x), o = x.dur, min = 1 / S.p.fps; f(x); x.dur = L / (x.speed * rampK(x)); if (x.dur < min) { x.speed *= x.dur / min; x.dur = min; } if (x.kf) for (const k in x.kf) x.kf[k].forEach(q => q.t *= x.dur / o); }
+function retime(x, f) { const L = srcLen(x), o = x.dur, min = 1 / S.p.fps; f(x); x.dur = L / (x.speed * rampK(x)); if (x.dur < min) { x.speed *= x.dur / min; x.dur = min; } if (x.kf) for (const k in x.kf) x.kf[k].forEach(q => q.t *= x.dur / o); x.trig?.forEach(q => { q.t *= x.dur / o; q.dur *= x.dur / o; }); }
 /** A speed curve as draggable [place, speed] points, cut down to the part a split clip still uses. */
 function rampPairs(r) { const p = rampPts(r), all = Array.isArray(p[0]) ? p : p.map((v, i) => [i / (p.length - 1), v]), { a, b } = r; return [[0, +rampAt(p, a).toFixed(3)], ...all.filter(q => q[0] > a + .01 && q[0] < b - .01).map(q => [+((q[0] - a) / (b - a)).toFixed(4), q[1]]), [1, +rampAt(p, b).toFixed(3)]]; }
 /** A small graph of points to drag. Touching an empty part adds a point. Places and heights both run 0 to 1. */
@@ -39,7 +39,7 @@ function copiesAfter(c, list) {
   for (const x of list) { x.id = uid(); delete x.trans; delete x.grp; x.start = t; if (!(main && S.p.magnet) && S.p.clips.some(o => o.track === x.track && overlaps(o, t, x.dur))) x.track = roomFor(x.type === 'audio' ? 'a' : 'v', t, x.dur, true).id; S.p.clips.push(x); t += x.dur; } packMain(); commit();
 }
 const repeatClip = n => { const c = selected()[0]; if (!c) return toast('Select a clip first.'); n = Math.floor(n); if (!(n >= 1)) return; if (n * S.p.clips.length > 1 && n > 2000) return toast('That would be thousands of clips. Repeat it up to 2000 times at once.'); copiesAfter(c, Array.from({ length: n }, () => clone(c))); closeSheet(); select(c.id); toast(`Added ${n} more`, ['Undo', undo]); };
-function boomerang() { const c = selected()[0]; if (!c || !isAV(c)) return toast('Select a video first.'); const x = clone(c); x.reverse = !x.reverse; if (x.kf) for (const k in x.kf) x.kf[k] = x.kf[k].map(q => ({ ...q, t: x.dur - q.t })).reverse(); copiesAfter(c, [x]); select(c.id); toast('It now plays forward, then back', ['Undo', undo]); }
+function boomerang() { const c = selected()[0]; if (!c || !isAV(c)) return toast('Select a video first.'); const x = clone(c); x.reverse = !x.reverse; if (x.trig) x.trig = trigsBack(x.trig, x.dur); if (x.kf) for (const k in x.kf) x.kf[k] = x.kf[k].map(q => ({ ...q, t: x.dur - q.t })).reverse(); copiesAfter(c, [x]); select(c.id); toast('It now plays forward, then back', ['Undo', undo]); }
 
 /* ---------- Colour grading: curves, single colours and wheels, baked into one table ---------- */
 const HUES = { red: [0, 'Red', '#f0463c'], orange: [30, 'Orange', '#f08a2c'], yellow: [58, 'Yellow', '#ecd02e'], green: [120, 'Green', '#3fba4f'], aqua: [180, 'Aqua', '#2fc4c0'], blue: [222, 'Blue', '#3f78f0'], purple: [272, 'Purple', '#9350ea'], pink: [320, 'Pink', '#ea4fae'] };

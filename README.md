@@ -20,6 +20,7 @@ Opening `index.html` directly also works, except for the features that load a mo
 - Moving stickers, emoji, stickers from your own photos, drawing, title templates, avatars that lip-sync to any voice
 - Curved, glowing and 3D text, counting numbers, your own fonts, bars and waves that move with the sound
 - Resize one clip: its own aspect ratio, a crop box with a grid, and a rotate dial
+- Move triggers: move, flip, spin, size, shake or fade a clip at any moment, and save your own animations
 - Split screen, zoom to a spot, 3D tilt, motion blur, blur or any effect in one area that follows motion
 - Effects, filters, transitions, colour curves and wheels, green screen, masks, blend modes, blurred, picture or moving backgrounds
 - Background removal, follow motion, steadying, and reframing that keeps the action in view
@@ -47,6 +48,7 @@ Opening `index.html` directly also works, except for the features that load a mo
 | `js/auto.js` | Auto edit |
 | `js/create.js` | Things made by asking Claude, and the cover picker |
 | `js/more.js` | Speed curves, colour grading, sound bars, split screen, zooms, counters, groups, more effects and sounds |
+| `js/triggers.js` | Move triggers and saved animations |
 | `js/crop.js` | The Resize screen for one clip |
 | `js/export.js` | MP4, WebM, GIF, PNG, sound and subtitle export |
 | `js/main.js` | Start-up, shortcuts, projects, the sample |

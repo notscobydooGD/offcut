@@ -190,6 +190,7 @@ function splitClip(c, t) {
     c.kf[k] = l.length ? [...l, { t: x, v, e: 'smooth' }] : []; n.kf[k] = r.length ? [{ t: 0, v, e: l.at(-1)?.e || 'smooth' }, ...r] : [];
     if (!l.length) { delete c.kf[k]; setP(c, k, v); } if (!r.length) { delete n.kf[k]; setP(n, k, v); }
   }
+  if (n.trig) n.trig.forEach(q => q.t -= x);
   if (c.text?.words) { n.text.words = c.text.words.filter(w => w.s >= x - .02).map(w => ({ ...w, s: w.s - x, e: w.e - x })); c.text.words = c.text.words.filter(w => w.s < x - .02); if (n.text.words.length && c.text.words.length) { n.text.s = n.text.words.map(w => w.w).join(' '); c.text.s = c.text.words.map(w => w.w).join(' '); } }
   c.dur = x; delete c.fadeOut; delete n.fadeIn; if (c.anim) { delete c.anim.out; } if (n.anim) delete n.anim.in;
   S.p.clips.push(n); return n;
@@ -200,7 +201,7 @@ function trimTo(c, from, to) {
     const a = srcAt(c, from), b = srcAt(c, to); c.in = Math.min(a, b);
     if (c.ramp) { const r = c.ramp, u = f => clamp(r.a + rampFrac(c, clamp((f - c.start) / c.dur, 0, 1)) * (r.b - r.a), 0, 1); c.ramp = { ...r, a: u(from), b: u(to) }; }
   }
-  const d = from - c.start; if (c.kf) for (const k in c.kf) c.kf[k].forEach(o => o.t -= d);
+  const d = from - c.start; if (c.kf) for (const k in c.kf) c.kf[k].forEach(o => o.t -= d); c.trig?.forEach(q => q.t -= d);
   if (c.text?.words) c.text.words.forEach(w => { w.s -= d; w.e -= d; });
   c.start = from; c.dur = to - from;
 }

@@ -229,6 +229,7 @@ function geom(c, t, nw, nh, px, over) {
   if (a.in && x < a.in.dur && !atRest(c, x)) { const r = clamp(x / a.in.dur, 0, 1); ad(MOVES[a.in.type][1](EASES.out(r), r)); }
   if (a.out && c.dur - x < a.out.dur) { const r = clamp((c.dur - x) / a.out.dur, 0, 1); ad(MOVES[a.out.type][1](EASES.out(r), r)); }
   if (a.loop && LOOPS[a.loop]) ad(LOOPS[a.loop][1](x, clamp(x / c.dur, 0, 1)));
+  if (c.trig) for (const q of c.trig) { const r = trigAt(q, x); if (r) ad(r); }
   if (c.stab) { const o = stabAt(c, t); if (o) { const z = 1 + .16 * c.stab; g.x += o[0] * g.w * c.stab; g.y += o[1] * g.h * c.stab; g.w *= z; g.h *= z; } } return g;
 }
 /* Looks: named starting points built only from the ordinary sliders. */

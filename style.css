@@ -164,3 +164,7 @@ main{display:contents}#insp,#grip,#tlbar,#rail,#meter,#loopb,#tostart{display:no
 @media(max-width:1079px){#rz{width:100%;max-width:100%;height:100%;height:100dvh;max-height:100dvh;margin:0;border-radius:0}}
 @media(orientation:landscape) and (max-height:560px){#rz{width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;border-radius:0}#rz[open]{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr) auto}#rz header{grid-column:1/-1;padding-block:4px}.rzstage{grid-column:1;grid-row:2}.rzscrub{grid-column:1;grid-row:3}.rzbody{grid-column:2;grid-row:2/4;overflow:auto}}
 .exsavebar{flex-wrap:wrap}
+/* Move triggers */
+.ks u{position:absolute;bottom:-4px;height:5px;border-radius:3px;background:var(--acc);box-shadow:0 0 0 1px #0009}
+.tgrow{border-radius:8px;background:var(--well);min-width:0}.tgrow>button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:42px;padding:0 12px;text-align:left}.tgrow small{color:var(--dim);font-variant-numeric:tabular-nums}.tgrow.on{box-shadow:0 0 0 1px var(--line) inset}
+.tged{display:grid;gap:10px;padding:4px 12px 12px}.tgsave{display:flex;gap:8px}.tgsave input{flex:1;min-width:0}

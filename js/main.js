@@ -65,7 +65,7 @@
     if (!p) try { const id = localStorage.offcutLast, r = id && await store('projects', 'readonly', s => s.get(id)); if (r) p = JSON.parse(r.json); } catch { }
     const skip = last && !d?.p && !!p; if (skip) p = null;
     if (p) await loadProject(p); else openProject(skip ? newProject('My edit') : sample()); renderLib(); if (!d?.p && !p) { S.t = 1.9; draw(); emit('time'); } document.body.classList.add('ready');
-    prepQ.then(() => { try { delete localStorage.offcutBoot; } catch { } }); if (skip) setTimeout(() => toast('Offcut could not finish opening your last project, so it started a new one. That project is still under Your projects.'), 600);
+    prepQ.then(() => { try { delete localStorage.offcutBoot; } catch { } }); if (skip) setTimeout(() => toast('Betterthancapcut could not finish opening your last project, so it started a new one. That project is still under Your projects.'), 600);
     let bp = innerWidth < 1080; S.sheet = false; document.body.classList.remove('sheet'); addEventListener('resize', () => { const n = innerWidth < 1080; if (n !== bp) { bp = n; if (!n && S.tab === 'edit') setTab('media'); renderInsp(); } renderTL(); });
   };
   self.claude?.hot?.snapshot?.(() => ({ p: S.p })); self.claude?.hot?.ready ? self.claude.hot.ready(start) : start(self.claude?.hot?.data);

@@ -1,4 +1,4 @@
-# Offcut
+# Betterthancapcut
 
 A free video editor that runs in the browser. No account, no watermark, no upload: footage stays on your device.
 
@@ -54,7 +54,7 @@ Opening `index.html` directly also works, except for the features that load a mo
 ## Limits worth knowing
 
 - Auto captions and text to speech are English only. "Captions from a script" times any language from pasted text.
-- "Make with AI" and "Ask for a change" ask Claude, so they only work where Offcut is opened as a page on claude.ai. Everything else works anywhere.
+- "Make with AI" and "Ask for a change" ask Claude, so they only work where Betterthancapcut is opened as a page on claude.ai. Everything else works anywhere.
 - Background removal is best with one clear subject. Fine hair and fast movement leave rough edges.
 - Projects are saved in this browser. Clearing site data removes them, so save a project file for backups.
 - Which formats open depends on the browser. MP4 (H.264) and WebM are the safe choices.
@@ -68,8 +68,8 @@ Opening `index.html` directly also works, except for the features that load a mo
 - `models/speech-en.bin`: NVIDIA NeMo `stt_en_conformer_ctc_small`, converted by the sherpa-onnx project, then quantized and slimmed for this app
 - `models/person.bin`: MediaPipe selfie segmentation (Apache-2.0), converted to ONNX
 - `models/subject.bin`: U2-Net, small version (Apache-2.0), as packaged by rembg, resized for this app
-- `models/voice-en.bin`, `models/voice-en.json`: KittenTTS nano 0.2 (Apache-2.0); the voice names in Offcut are its own
+- `models/voice-en.bin`, `models/voice-en.json`: KittenTTS nano 0.2 (Apache-2.0); the voice names in Betterthancapcut are its own
 - `models/words-en.txt`: CMU Pronouncing Dictionary, by way of the `cmu-pronouncing-dictionary` package (ISC)
 - Typefaces from Google Fonts (open licences)
 
-The model files are ONNX files with a `.bin` ending. Licence texts are in `licenses/`. The music, sound effects, scenes, stickers and avatars were written for Offcut in code.
+The model files are ONNX files with a `.bin` ending. Licence texts are in `licenses/`. The music, sound effects, scenes, stickers and avatars were written for Betterthancapcut in code.

@@ -14,7 +14,7 @@ function exportDialog() {
   draw2(); d.showModal();
 }
 async function runExport() {
-  const d = $('#exp'), name = S.p.name || 'Offcut', t = S.t;
+  const d = $('#exp'), name = S.p.name || 'Betterthancapcut', t = S.t;
   if (EX.fmt === 'srt') return saveSrt();
   if (EX.fmt === 'png') { const src = new FrameStore(S.p.w), c = new Compositor(document.createElement('canvas')); c.size(S.p.w, S.p.h); await allFonts(); const at = Math.min(S.t, projDur() - 1e-3); await src.prime(at); c.frame(at, src.get); const b = await new Promise(r => c.cv.toBlob(r, 'image/png')); src.close(); return saveFile(`${name} still.png`, b); }
   const job2 = EX.running = { stop: false, t0: performance.now() }; const bar = h('i'), msg = h('p', { role: 'status' }, 'Preparing'), pv = h('canvas', { class: 'expv' });

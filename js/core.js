@@ -1,5 +1,5 @@
 'use strict';
-/* Offcut core: helpers, project model, history, media store, saving. Loaded first; everything here is global to the other scripts. */
+/* Betterthancapcut core: helpers, project model, history, media store, saving. Loaded first; everything here is global to the other scripts. */
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, k) => a + (b - a) * k;
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
@@ -334,7 +334,7 @@ async function saveBundle() {
   await saveFile(S.p.name + '.offcut.zip', await zip(files));
 }
 async function openBundle(f) {
-  const z = await unzip(f), j = z.get('project.json'); if (!j) return toast('That zip is not an Offcut project');
+  const z = await unzip(f), j = z.get('project.json'); if (!j) return toast('That zip is not an Betterthancapcut project');
   let d; try { d = JSON.parse(await j.text()); } catch { return toast('That project file is damaged'); }
   for (const r of d.media || []) if (!media.has(r.id)) { const b = z.get('media/' + r.id); const m = { ...r, blob: b && new Blob([b], { type: r.type }) }, mt = z.get('matte/' + r.id); if (m.matte) { if (mt) m.matte.d = new Uint8Array(await mt.arrayBuffer()); else delete m.matte; } try { await restoreMedia(m); saveMedia(m); } catch { } }
   openProject(d.project); toast(`Opened ${d.project.name}`);

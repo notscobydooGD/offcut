@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" style="color-scheme:dark">
+<head>
+<meta charset="utf-8">
+<title>Offcut video editor</title>
+<meta name="claude:search" content="Offcut is a free video editor that runs in the browser, similar in purpose to CapCut, with its own design. A person imports clips, photos and music, or lets auto edit cut them to a beat, then adds stickers, titles, captions, effects, filters, transitions and overlays and exports MP4, WebM or GIF with no watermark. Speed has no practical cap. It also has colour curves, split screen, background removal, motion tracking, text to speech and drawn talking avatars. Dark layout: preview on top, a colourful timeline below, and on phones a strip of tools along the bottom.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff5436' d='M3 5h16L11 27H3z'/%3E%3Cpath fill='%238db4ff' d='M22 5h7v22H14z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,75..125,400..800;1,75..125,400..800&family=Archivo+Black&family=Anton&family=Bebas+Neue&family=Poppins:wght@400;600;700;800&family=Montserrat:wght@400;600;700;800&family=Oswald:wght@400;600;700&family=Playfair+Display:ital,wght@0,400..800;1,400..800&family=DM+Serif+Display&family=Abril+Fatface&family=Lora:wght@400;600;700&family=Space+Mono:wght@400;700&family=Permanent+Marker&family=Caveat:wght@400;600;700&family=Pacifico&family=Bangers&family=Rubik+Mono+One&family=Righteous&family=Shrikhand&family=Special+Elite&family=Press+Start+2P&family=Pixelify+Sans:wght@400..700&family=VT323&family=Orbitron:wght@400..900&family=Audiowide&family=Russo+One&family=Black+Ops+One&family=Bungee&family=Luckiest+Guy&family=Lilita+One&family=Titan+One&family=Fredoka:wght@400..700&family=Passion+One:wght@400;700&family=Creepster&family=Monoton&family=Cinzel:wght@400..900&family=Satisfy&family=Dancing+Script:wght@400..700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-tab="media">
+<header id="top">
+  <button class="mini" id="home" title="Your projects" aria-label="Your projects"></button>
+  <button id="logo" aria-label="Offcut, your projects" title="Your projects"><span>Offcut</span><span aria-hidden="true">Offcut</span></button>
+  <input id="pname" aria-label="Project name" autocomplete="off" spellcheck="false" maxlength="80">
+  <span id="saved" role="status"></span>
+  <i class="gap"></i>
+  <button class="mini" id="find" title="Search tools, effects and stickers" aria-label="Search"></button>
+  <i class="gap g2"></i>
+  <button class="mini" id="undo" title="Undo" aria-label="Undo"></button>
+  <button class="mini" id="redo" title="Redo" aria-label="Redo"></button>
+  <button class="mini txt" id="keys" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">?</button>
+  <claude-comment></claude-comment><claude-share></claude-share>
+  <button class="mini txt" id="qual" aria-haspopup="true" title="Export quality"></button>
+  <button class="btn main" id="export">Export</button>
+</header>
+<main>
+  <nav id="rail" aria-label="Library"></nav>
+  <aside id="left"><div id="libh"><h2 id="libt">Media</h2><button class="mini" id="libx" aria-label="Done" title="Done"></button></div><div id="lib"></div></aside>
+  <section id="mid" aria-label="Preview">
+    <div id="stagebox">
+      <div id="stage"><canvas id="view" aria-label="Video preview"></canvas><i id="gv" hidden></i><i id="gh" hidden></i>
+        <div id="box" hidden><b data-h="nw"></b><b data-h="ne"></b><b data-h="sw"></b><b data-h="se"></b><b data-h="rot"></b></div>
+      </div>
+      <button class="btn main big" id="empty" hidden></button>
+      <p id="nogl" hidden>This browser has WebGL 2 switched off, so the picture cannot be drawn. Turn on hardware acceleration or open Offcut in a current Chrome, Edge, Firefox or Safari.</p>
+    </div>
+    <div id="transport">
+      <span id="time"><b id="tnow">00:00:00</b><span id="tdur">00:00:00</span></span>
+      <button class="mini" id="tostart" title="Go to start" aria-label="Go to start"></button>
+      <button id="play" title="Play or pause" aria-label="Play"></button>
+      <button class="mini" id="loopb" title="Loop" aria-label="Loop" aria-pressed="false"></button>
+      <span id="right"><span id="ctl"></span><span id="meter" aria-hidden="true"><i></i></span><button class="mini" id="full" title="Full screen" aria-label="Full screen"></button></span>
+    </div>
+  </section>
+  <aside id="insp" aria-label="Inspector"></aside>
+</main>
+<div id="grip" role="separator" aria-orientation="horizontal" aria-label="Resize the timeline"></div>
+<section id="tl" aria-label="Timeline">
+  <div id="tlbar"></div>
+  <div id="tlscroll" tabindex="-1">
+    <div id="tlin">
+      <div id="rulerbox"><canvas id="ruler"></canvas></div>
+      <div id="rows"></div>
+      <p id="tlempty" hidden>Drop footage here, or add a scene or title from the library.</p>
+      <div id="droprow" hidden></div><div id="snapline" hidden></div><div id="marq" hidden></div>
+      <div id="ph"><b></b></div>
+    </div>
+  </div>
+  <div id="phc" aria-hidden="true"></div>
+  <button id="orb" aria-label="Assistant: auto edit and ask for changes" title="Assistant"></button>
+</section>
+<nav id="strip" aria-label="Tools"></nav>
+<input type="file" id="file" multiple hidden accept="video/*,audio/*,image/*,.srt,.vtt,.cube,.ttf,.otf,.woff,.woff2,.zip,.mkv,.mov">
+<div id="veil" hidden><p>Drop to import</p></div>
+<div id="toast" role="status" hidden></div><div id="tip" hidden></div>
+<div id="menu" role="menu" hidden></div>
+<dialog id="exp" aria-label="Export"></dialog>
+<dialog id="proj" aria-label="Projects"></dialog>
+<dialog id="help" aria-label="Keyboard shortcuts"></dialog>
+<dialog id="search" aria-label="Search"></dialog>
+<script src="vendor/mediabunny.js"></script>
+<script src="js/core.js"></script>
+<script src="js/gl.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/text.js"></script>
+<script src="js/stickers.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/timeline.js"></script>
+<script src="js/panels.js"></script>
+<script src="js/smart.js"></script>
+<script src="js/vision.js"></script>
+<script src="js/say.js"></script>
+<script src="js/auto.js"></script>
+<script src="js/create.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/more.js"></script>
+<script src="js/crop.js"></script>
+<script src="js/export.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

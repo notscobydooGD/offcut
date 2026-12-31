@@ -104,14 +104,27 @@ const MASKS = ['none', 'circle', 'rectangle', 'split', 'film strip', 'heart', 's
 const rgb = s => { const n = parseInt((s || '#000000').slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 
 class Compositor {
+  static all = new Set();
   constructor(canvas) {
-    this.cv = canvas; const g = this.g = canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-    if (!g) throw new Error('WebGL 2 is not available');
+    Compositor.all.add(this); this.cv = canvas; const g = this.g = canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+    if (!g || g.isContextLost()) Compositor.all.delete(this); if (!g || g.isContextLost()) throw new Error('WebGL 2 is not available');
+    /* Phones shut graphics down when memory runs short or the page sits in the background. Asking to keep the event lets them hand it back. */
+    canvas.addEventListener('webglcontextlost', e => { if (this.closed) return; e.preventDefault(); this.lost = true; this.onlost?.(); });
+    canvas.addEventListener('webglcontextrestored', () => { if (this.closed) return; this.setup(); this.lost = false; this.onback?.(); });
+    this.max = Math.min(g.getParameter(g.MAX_TEXTURE_SIZE) || 4096, g.getParameter(g.MAX_VIEWPORT_DIMS)?.[0] || 4096); this.setup();
+  }
+  setup() {
+    const g = this.g;
     this.pr = {}; this.tx = new Map(); this.luts = new Map(); this.fb = {}; this.tick = 0;
     const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
     this.full = [2, 0, 0, 0, 2, 0, -1, -1, 1];
     this.lut0 = this.lut3(2, new Uint8Array(24));
   }
+  gone() { return this.lost || this.g.isContextLost(); }
+  /** Give back the pictures and buffers. They are made again when next needed. */
+  trim() { const g = this.g; for (const e of this.tx.values()) g.deleteTexture(e.t); this.tx.clear(); for (const k in this.fb) { g.deleteTexture(this.fb[k].t); g.deleteFramebuffer(this.fb[k].f); } this.fb = {}; }
+  /** Finished with for good. Phones allow only a few of these at once, so none may be left behind. */
+  close() { if (this.closed) return; this.closed = true; Compositor.all.delete(this); this.trim(); this.g.getExtension('WEBGL_lose_context')?.loseContext(); this.cv.width = this.cv.height = 1; }
   prog(k, src) {
     if (this.pr[k]) return this.pr[k]; const g = this.g, p = g.createProgram();
     for (const [t, s] of [[g.VERTEX_SHADER, VERT], [g.FRAGMENT_SHADER, src]]) { const x = g.createShader(t); g.shaderSource(x, s); g.compileShader(x); if (!g.getShaderParameter(x, g.COMPILE_STATUS)) throw new Error(k + ': ' + g.getShaderInfoLog(x)); g.attachShader(p, x); }
@@ -141,7 +154,8 @@ class Compositor {
     if (!e) this.tx.set(key, e = { t: this.texture() }); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, e.t); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     try { g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, src); } catch { return null; } e.ver = ver; e.at = this.tick; return e.t;
   }
-  sweep() { if (this.tx.size > 60) for (const [k, e] of this.tx) if (this.tick - e.at > 240) { this.g.deleteTexture(e.t); this.tx.delete(k); } }
+  /* Each picture can be tens of megabytes, so only the ones in use stay. */
+  sweep() { if (this.tx.size > 5) for (const [k, e] of this.tx) if (this.tick - e.at > 30) { this.g.deleteTexture(e.t); this.tx.delete(k); } }
   lut3(n, d) { const g = this.g, t = g.createTexture(); g.bindTexture(g.TEXTURE_3D, t); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.pixelStorei(g.UNPACK_ALIGNMENT, 1); for (const k of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T, g.TEXTURE_WRAP_R]) g.texParameteri(g.TEXTURE_3D, k, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_3D, g.TEXTURE_MIN_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_3D, g.TEXTURE_MAG_FILTER, g.LINEAR); g.texImage3D(g.TEXTURE_3D, 0, g.RGB8, n, n, n, 0, g.RGB, g.UNSIGNED_BYTE, d); return t; }
   lutFor(id) { const l = (S.p.luts || {})[id]; if (!l) return null; if (!this.luts.has(id)) this.luts.set(id, this.lut3(l.n, Uint8Array.from(atob(l.d), c => c.charCodeAt(0)))); return this.luts.get(id); }
 
@@ -181,7 +195,7 @@ class Compositor {
   }
   blur(f, amt) { const a = this.buf('h1', true), b = this.buf('h2', true), P2 = this.prog('blur', BLUR), r = amt * .09; this.run(P2, a, { tex: f.t, dir: [r * this.H / this.W, 0] }); this.run(P2, b, { tex: a.t, dir: [0, r] }); this.run(P2, a, { tex: b.t, dir: [r * this.H / this.W * .37, 0] }); this.run(P2, f, { tex: a.t, dir: [0, r * .37] }); }
   /** Paint the whole project at time t. */
-  frame(...a) { S.out = this !== comp; try { return this.render(...a); } finally { S.out = false; } }
+  frame(...a) { if (this.gone()) return; S.out = this !== comp; try { return this.render(...a); } finally { S.out = false; } }
   render(t, sources) {
     if (!this.W) return;
     const g = this.g, p = S.p; this.tick++; g.disable(g.BLEND);

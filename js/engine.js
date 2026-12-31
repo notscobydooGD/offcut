@@ -3,9 +3,19 @@
 let comp, dirty = true, mix = null, clock0 = 0, t0 = 0, lastF = -1, remixT;
 const vids = new Map();
 function initStage() {
-  try { comp = new Compositor($('#view')); } catch { $('#nogl').hidden = false; }
+  startView(); addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(checkView, 300); }); addEventListener('pageshow', () => setTimeout(checkView, 300));
   new ResizeObserver(fitStage).observe($('#stagebox')); requestAnimationFrame(loop);
 }
+function startView() {
+  try { comp = new Compositor($('#view')); comp.onlost = () => { for (const k of [...vids.keys()]) dropVid(k); setTimeout(checkView, 700); }; comp.onback = () => { loop.told = 0; draw(); }; $('#nogl').hidden = true; return true; } catch { comp = null; $('#nogl').hidden = false; return false; }
+}
+/** If the picture was shut down and has not come back by itself, start it again on a fresh canvas. */
+let viewTries = 0; function checkView() {
+  if (EX.running || document.hidden || (comp && !comp.gone())) { viewTries = 0; return; }
+  const old = $('#view'), n = old.cloneNode(); old.replaceWith(n); comp?.close(); loop.told = 0; if (startView()) { viewTries = 0; fitStage(); } else if (++viewTries < 6) setTimeout(checkView, 800 * viewTries);
+}
+/** Free what the preview holds, to leave a phone room for something big. */
+function restView() { if (S.playing) stop(); for (const k of [...vids.keys()]) dropVid(k); if (comp && !comp.gone()) comp.trim(); endMini(); }
 function fitStage() {
   const b = $('#stagebox').getBoundingClientRect(), k = Math.min((b.width - 24) / S.p.w, (b.height - 24) / S.p.h), w = Math.max(40, S.p.w * k), H = Math.max(40, S.p.h * k), st = $('#stage'); st.style.width = w + 'px'; st.style.height = H + 'px'; S.vk = w / S.p.w;
   const q = Math.min(1, 1280 / Math.max(S.p.w, S.p.h), w * Math.min(2, devicePixelRatio || 1) / S.p.w * 1.05); comp?.size(Math.max(2, Math.round(S.p.w * q)), Math.max(2, Math.round(S.p.h * q))); draw();
@@ -13,7 +23,7 @@ function fitStage() {
 const draw = () => { dirty = true; };
 function vidFor(c, m) {
   let v = vids.get(c.id); if (v && v.m === m) { v.used = performance.now(); return v; }
-  if (vids.size > 9) { const o = [...vids].sort((a, b) => a[1].used - b[1].used)[0]; dropVid(o[0]); }
+  if (vids.size > (phone() ? 3 : 9)) { const o = [...vids].sort((a, b) => a[1].used - b[1].used)[0]; if (performance.now() - o[1].used > 400) dropVid(o[0]); }
   const el = document.createElement('video'); el.muted = true; el.playsInline = true; el.preload = 'auto'; el.src = m.url; v = { el, m, ver: 0, used: performance.now(), want: null };
   el.addEventListener('seeked', () => { v.ver++; if (v.want != null && Math.abs(v.want - el.currentTime) > .012) { const w = v.want; v.want = null; el.currentTime = w; } draw(); }); el.addEventListener('loadeddata', () => { v.ver++; draw(); });
   vids.set(c.id, v); return v;
@@ -43,7 +53,7 @@ function loop() {
     const f = Math.floor(S.t * S.p.fps + 1e-6); if (f !== lastF) { lastF = f; dirty = true; emit('time'); }
     drawMeter();
   }
-  if (dirty && comp && S.p) { dirty = false; const t = Math.min(S.t, Math.max(0, projDur() - 1e-3)); steerVideos(S.playing ? S.t : t); try { comp.frame(S.playing ? Math.floor(S.t * S.p.fps + 1e-6) / S.p.fps : t, previewSource); } catch (e) { if (!loop.told) { loop.told = 1; console.error(e); toast('The picture could not be drawn: ' + e.message.slice(0, 120)); } } if (!S.playing) drawHandles(); }
+  if (dirty && comp && !EX.running && !comp.gone() && S.p) { dirty = false; const t = Math.min(S.t, Math.max(0, projDur() - 1e-3)); steerVideos(S.playing ? S.t : t); try { comp.frame(S.playing ? Math.floor(S.t * S.p.fps + 1e-6) / S.p.fps : t, previewSource); } catch (e) { if (!loop.told) { loop.told = 1; console.error(e); toast('The picture could not be drawn: ' + e.message.slice(0, 120)); } } if (!S.playing) drawHandles(); }
 }
 function startMix() { stopMix(); if (!AC) return; clock0 = AC.currentTime + .05; t0 = S.t; const r = scheduleMix(AC, master, S.t, clock0, true); mix = r.nodes; if (r.busy) emit('busy', true); }
 function stopMix() { for (const n of mix || []) try { n.stop(); } catch { } mix = null; }

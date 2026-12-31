@@ -289,13 +289,21 @@ async function makeThumbs(m) {
 
 /* ---------- Saving: everything stays in this browser's own database ---------- */
 let dbp;
-const idb = () => dbp ||= new Promise((r, j) => { const q = indexedDB.open('offcut', 1); q.onupgradeneeded = () => { q.result.createObjectStore('projects', { keyPath: 'id' }); q.result.createObjectStore('media', { keyPath: 'id' }); }; q.onsuccess = () => r(q.result); q.onerror = () => j(q.error); });
-async function store(name, mode, f) { const d = await idb(); return new Promise((r, j) => { const x = d.transaction(name, mode), q = f(x.objectStore(name)); x.oncomplete = () => r(q?.result); x.onerror = x.onabort = () => j(x.error); }); }
+const inTime = (p, ms) => Promise.race([p, wait(ms).then(() => { throw new Error('storage timeout'); })]);
+const idb = () => dbp ||= new Promise((r, j) => { const q = indexedDB.open('offcut', 1); q.onupgradeneeded = () => { q.result.createObjectStore('projects', { keyPath: 'id' }); q.result.createObjectStore('media', { keyPath: 'id' }); }; q.onsuccess = () => { const d = q.result; d.onclose = () => { dbp = null; }; r(d); }; q.onerror = () => j(q.error); });
+/** A phone can cut a page off from its storage while another app is open. The old connection then fails, or never answers, so open a new one and try again.
+    Only projects are timed: footage is big, and may honestly take a while. */
+async function store(name, mode, f) {
+  const once2 = async () => { const d = await inTime(idb(), 5000), p = new Promise((r, j) => { const x = d.transaction(name, mode), q = f(x.objectStore(name)); x.oncomplete = () => r(q?.result); x.onerror = x.onabort = () => j(x.error); }); return name === 'projects' ? inTime(p, 5000) : p; };
+  try { return await once2(); } catch (e) { if (e?.name === 'QuotaExceededError' || e?.name === 'DataCloneError') throw e; const old = dbp; dbp = null; old?.then(d => d.close()).catch(() => { }); return once2(); }
+}
 let saveT, saveOk = true;
 function saveSoon() { clearTimeout(saveT); emit('save', 'saving'); saveT = setTimeout(saveNow, 700); }
 async function saveNow() {
   clearTimeout(saveT);
-  try { await store('projects', 'readwrite', s => s.put({ id: S.p.id, name: S.p.name, updated: Date.now(), dur: projDur(), json: JSON.stringify(S.p), thumb: posterFrame() })); try { localStorage.offcutLast = S.p.id; } catch { } saveOk = true; emit('save', 'saved'); }
+  /* Taken now, not when storage answers: another project may be open by then. */
+  let thumb = ''; try { thumb = posterFrame(); } catch { } const rec = { id: S.p.id, name: S.p.name, updated: Date.now(), dur: projDur(), json: JSON.stringify(S.p), thumb };
+  try { await store('projects', 'readwrite', s => s.put(rec)); try { if (S.p.id === rec.id) localStorage.offcutLast = rec.id; } catch { } saveOk = true; emit('save', 'saved'); }
   catch { saveOk = false; emit('save', 'off'); }
 }
 async function saveMedia(m) { try { await store('media', 'readwrite', s => s.put({ id: m.id, name: m.name, kind: m.kind, blob: m.blob, synth: m.synth, dur: m.dur, w: m.w, h: m.h, words: m.words, matte: m.matte && { ...m.matte }, stab: m.stab })); navigator.storage?.persist?.(); } catch { if (m.blob) toast('No room to store this file here. Save the project as a file before you close the tab.'); } }

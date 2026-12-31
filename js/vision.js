@@ -29,13 +29,14 @@ async function model(name, label) { const call = await runtime(); if (!loaded[na
 /* ---- Frames ---- */
 /** Evenly spaced frames of a file as small canvases, `w` by `hh` pixels. */
 async function* framesOf(m, from, to, fps, w, hh) {
-  const n = Math.max(1, Math.round((to - from) * fps)), ts = Array.from({ length: n }, (_, i) => Math.min(from + i / fps, m.dur - .01)), cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true }); cv.width = w; cv.height = hh; let inp, i = 0;
+  const n = Math.max(1, Math.round((to - from) * fps)), ts = Array.from({ length: n }, (_, i) => Math.min(from + i / fps, m.dur - .01)), cv = document.createElement('canvas'), g = cv.getContext('2d', { willReadFrequently: true }); cv.width = w; cv.height = hh; let inp, i = 0, took = false;
   if (m.kind === 'image') { g.drawImage(m.pic || m.img, 0, 0, w, hh); yield { i: 0, n: 1, g }; return; }
   try {
     if (typeof VideoDecoder === 'undefined') throw 0; inp = new Mediabunny.Input({ source: new Mediabunny.BlobSource(m.blob), formats: Mediabunny.ALL_FORMATS }); const tr = await inp.getPrimaryVideoTrack(); if (!tr || !(await tr.canDecode())) throw 0; const sink = new Mediabunny.CanvasSink(tr, { width: Math.max(w, Math.round(hh * m.w / m.h)), poolSize: 2 });
-    for await (const r of sink.canvasesAtTimestamps(ts)) { if (r) g.drawImage(r.canvas, 0, 0, w, hh); yield { i: i++, n, g }; } inp.dispose(); return;
-  } catch (e) { inp?.dispose(); if (e?.message || i) throw e; }
-  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = m.url; await once(v, 'loadeddata'); for (; i < n; i++) { if (Math.abs(v.currentTime - ts[i]) > .004) { v.currentTime = ts[i]; await Promise.race([once(v, 'seeked'), wait(2000)]); } g.drawImage(v, 0, 0, w, hh); yield { i, n, g }; } v.removeAttribute('src'); v.load();
+    /* A phone can take its video decoder back without a word. Give each frame a few seconds, then carry on from there the slower way. */
+    const it = sink.canvasesAtTimestamps(ts)[Symbol.asyncIterator](); for (;;) { const { done, value: r } = await inTime(it.next(), i ? 4000 : 8000); if (done) break; if (r) g.drawImage(r.canvas, 0, 0, w, hh); took = true; yield { i: i++, n, g }; took = false; } inp.dispose(); return;
+  } catch (e) { try { inp?.dispose(); } catch { } if (took) throw e; }
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = m.url; v.load(); try { await inTime(once(v, 'loadeddata'), 10000); } catch { v.removeAttribute('src'); v.load(); throw new Error(`${m.name} could not be read just now. Close other apps and try again.`); } for (; i < n; i++) { if (Math.abs(v.currentTime - ts[i]) > .004) { v.currentTime = ts[i]; await Promise.race([once(v, 'seeked'), wait(2000)]); } g.drawImage(v, 0, 0, w, hh); yield { i, n, g }; } v.removeAttribute('src'); v.load();
 }
 const grey = (g, w, hh) => { const d = g.getImageData(0, 0, w, hh).data, o = new Float32Array(w * hh); for (let i = 0, j = 0; i < o.length; i++, j += 4) o[i] = d[j] * .3 + d[j + 1] * .59 + d[j + 2] * .11; return o; };
 /** The stretch of a file that the project uses, with a little spare on both sides. */
@@ -116,7 +117,7 @@ async function reframe(key) {
 }
 /** Fill the frame with a clip and slide it so the action stays visible. */
 async function aimClip(c, quiet) {
-  const m = media.get(c.media); if (!m) return; c.fit = 'fill'; for (const k of ['x', 'y', 'scale']) { setP(c, k, DEF[k]); if (c.kf) delete c.kf[k]; } const W = S.p.w, H = S.p.h, k = Math.max(W / m.w, H / m.h), over = (m.w * k - W) / 2 / W; if (over < .01 || c.type !== 'video') return; const p = await actionPath(m, c.in, c.in + srcLen(c), quiet), sm3 = p.map((_, i) => { let s = 0, w = 0; for (let j = -8; j <= 8; j++) { const q = p[clamp(i + j, 0, p.length - 1)][1], g = Math.exp(-(j * j) / 26); s += q * g; w += g; } return [p[i][0], clamp((.5 - s / w) * m.w * k / W, -over, over)]; }), pts = thin(sm3, .035); c.kf ||= {}; if (pts.length > 2 || Math.abs(pts[0][1] - pts.at(-1)[1]) > .04) c.kf.x = pts.map(([s, v]) => ({ t: +(clamp(tlAt(c, s), c.start, cend(c)) - c.start).toFixed(3), v: +v.toFixed(4), e: 'smooth' })).sort((a, b) => a.t - b.t); else setP(c, 'x', +pts[0][1].toFixed(4));
+  const m = media.get(c.media); if (!m) return; c.fit = 'fill'; for (const k of ['x', 'y', 'scale']) { setP(c, k, DEF[k]); if (c.kf) delete c.kf[k]; } const W = S.p.w, H = S.p.h, k = Math.max(W / m.w, H / m.h), over = (m.w * k - W) / 2 / W; if (over < .01 || c.type !== 'video') return; let p; try { p = await actionPath(m, c.in, c.in + srcLen(c), quiet); } catch (e) { if (!quiet || e.message === 'stopped') throw e; return; } /* Left in the middle. */ const sm3 = p.map((_, i) => { let s = 0, w = 0; for (let j = -8; j <= 8; j++) { const q = p[clamp(i + j, 0, p.length - 1)][1], g = Math.exp(-(j * j) / 26); s += q * g; w += g; } return [p[i][0], clamp((.5 - s / w) * m.w * k / W, -over, over)]; }), pts = thin(sm3, .035); c.kf ||= {}; if (pts.length > 2 || Math.abs(pts[0][1] - pts.at(-1)[1]) > .04) c.kf.x = pts.map(([s, v]) => ({ t: +(clamp(tlAt(c, s), c.start, cend(c)) - c.start).toFixed(3), v: +v.toFixed(4), e: 'smooth' })).sort((a, b) => a.t - b.t); else setP(c, 'x', +pts[0][1].toFixed(4));
 }
 
 function aiPanel(c, sel) {

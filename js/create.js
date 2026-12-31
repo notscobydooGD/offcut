@@ -11,9 +11,9 @@ async function askClaude(prompt, job, o = {}) {
   const way = claudeWay(); if (!way) return openConnect(); if (way === 'app') return askByHand(prompt, job);
   const s = way === 'host' ? await claudeAsk() : null; if (way === 'host' && !s) return toast('Asking Claude is switched off in this view. Open the page on claude.ai and sign in.');
   let t; GEN.busy = true; GEN.stop = new AbortController(); if (S.extra) renderLib(); try { t = s ? (await s(prompt, { modelTier: o.tier || 'default', signal: GEN.stop.signal, onText: o.onText })).text : await askKey(prompt, { signal: GEN.stop.signal, onText: o.onText }); } catch (e) { toast(s ? genWhy(e) : clWhy(e)); } finally { GEN.busy = false; GEN.stop = null; if (S.extra) renderLib(); }
-  if (t) await finishAsk(t, job);
+  if (t) return finishAsk(t, job);
 }
-const finishAsk = (t, job) => job.kind === 'edit' ? applyEdit(t, job) : useAnswer(t, job);
+const finishAsk = (t, job) => job.kind === 'auto' ? applyWish(t, job) : job.kind === 'edit' ? applyEdit(t, job) : useAnswer(t, job);
 const GKINDS = { sticker: ['Sticker', 1024, 1024], picture: ['Picture', 0, 0], ideas: ['Title ideas'], script: ['Voice-over'] }, GLOOKS = ['Flat', 'Comic', 'Pixel art', 'Neon', 'Paper cut', 'Soft gradient', 'Line drawing'];
 /** Turn an SVG answer into an ordinary PNG. It is only ever loaded as an image, where scripts and links cannot run. */
 async function svgToFile(text, w, hh, name) {

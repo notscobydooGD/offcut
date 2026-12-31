@@ -20,7 +20,7 @@ const TOUR = [
   ['Clip tools', 'Colour', 'Filters and Adjust change the look of one clip. Curves and wheels give finer control.', [strip('cadjust'), '#insp'], 1],
   ['Clip tools', 'Steady and Reframe', 'Steady smooths shaky video. Reframe keeps the action in view when the shape changes.', [strip('steady'), strip('follow'), '#insp'], 1],
   ['Clip tools', 'Reverse, freeze and more', 'Play backwards, freeze a frame, boomerang or repeat.', [strip('reverse'), '#insp'], 1],
-  ['Add things', 'Auto edit', 'Makes an edit for you: cut to music, silences removed, or a long video turned into shorts.', [strip('auto'), rail('auto')]],
+  ['Add things', 'Auto edit', 'Makes an edit for you. Type what you want, like a 20 second gaming edit, or pick a style.', [strip('auto'), rail('auto')]],
   ['Add things', 'Audio', 'Free music and sound effects, your own files, or a voice recording.', [strip('audio'), rail('audio')]],
   ['Add things', 'Text', 'Titles and ready-made styles. Tap the text afterwards to change its font, curve, glow or letters.', [strip('text'), rail('text')]],
   ['Add things', 'Effects', 'Drop an effect over your video, then stretch it to last as long as you want.', [strip('effects'), rail('effects')]],

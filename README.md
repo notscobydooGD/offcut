@@ -45,7 +45,7 @@ Opening `index.html` directly also works, except for the features that load a mo
 | `js/smart.js` | Auto captions, edit by reading, silence and beat cutting |
 | `js/vision.js` | Cutouts, follow motion, steadying, reframing |
 | `js/say.js` | Text to speech |
-| `js/auto.js` | Auto edit |
+| `js/auto.js` | Auto edit | Also understands typed requests.
 | `js/create.js` | Things made by asking Claude, and the cover picker |
 | `js/more.js` | Speed curves, colour grading, sound bars, split screen, zooms, counters, groups, more effects and sounds |
 | `js/connect.js` | Connecting to the person's own Claude: on claude.ai, with an API key, or by copy and paste |

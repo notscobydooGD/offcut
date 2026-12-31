@@ -4,7 +4,7 @@
 const GEN = { kind: 'sticker', look: 'Flat', ask: '', busy: false, out: '', stop: null };
 let sampleP; const claudeAsk = () => sampleP ||= (async () => { try { return self.claude?.use ? await self.claude.use('sample') : null; } catch { return null; } })();
 const genWhy = e => ({ not_granted: 'You chose not to let this page ask Claude. You can allow it from the page settings.', declined: 'You chose not to let this page ask Claude.', rate_limited: 'Claude is busy or your limit is used up for now. Try again later.', aborted: 'Stopped.' }[e?.code] || 'Claude did not answer. Try again.');
-const NO_CLAUDE = 'This part asks Claude, so it only works when Betterthancapcut is open on claude.ai and you are signed in.';
+const NO_CLAUDE = 'This part asks Claude, so it only works when Offcut is open on claude.ai and you are signed in.';
 async function askClaude(prompt, o = {}) { const s = await claudeAsk(); if (!s) { toast(NO_CLAUDE); return null; } GEN.busy = true; GEN.stop = new AbortController(); if (S.extra) renderLib(); try { const r = await s(prompt, { modelTier: o.tier || 'default', signal: GEN.stop.signal, onText: o.onText }); return r.text; } catch (e) { toast(genWhy(e)); return null; } finally { GEN.busy = false; GEN.stop = null; if (S.extra) renderLib(); } }
 const GKINDS = { sticker: ['Sticker', 1024, 1024], picture: ['Picture', 0, 0], ideas: ['Title ideas'], script: ['Voice-over'] }, GLOOKS = ['Flat', 'Comic', 'Pixel art', 'Neon', 'Paper cut', 'Soft gradient', 'Line drawing'];
 /** Turn an SVG answer into an ordinary PNG. It is only ever loaded as an image, where scripts and links cannot run. */

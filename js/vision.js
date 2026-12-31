@@ -3,16 +3,16 @@
 
 /* ---- Model files and the worker that runs them ---- */
 const FILES = { 'vendor/ort.wasm': 14848852, 'models/person.bin': 227055, 'models/subject.bin': 2308422, 'models/voice-en.bin': 23804897 };
-/** Fetch one of Betterthancapcut's own large files, keeping a copy in this browser so it is only ever loaded once. */
+/** Fetch one of Offcut's own large files, keeping a copy in this browser so it is only ever loaded once. */
 async function getFile(path, label) {
   const id = 'file:' + path; try { const r = await store('media', 'readonly', s => s.get(id)); if (r?.blob) return await r.blob.arrayBuffer(); } catch { }
   let b; try { b = await fetchPart(path, 0, 0, FILES[path] || 24e6, label); } catch (e) {
-    if (e.message === 'stopped') throw e; const x = new Error(location.protocol === 'file:' ? 'This needs Betterthancapcut to run from a web address or a local server. The README shows the one-line command.' : e.message === 'refused' ? 'This page is not allowed to load the model file it needs.' : 'The model could not be loaded. Check the connection and try again.'); x.file = path; throw x;
+    if (e.message === 'stopped') throw e; const x = new Error(location.protocol === 'file:' ? 'This needs Offcut to run from a web address or a local server. The README shows the one-line command.' : e.message === 'refused' ? 'This page is not allowed to load the model file it needs.' : 'The model could not be loaded. Check the connection and try again.'); x.file = path; throw x;
   }
   store('media', 'readwrite', s => s.put({ id, kind: 'file', blob: new Blob([b]) })).catch(() => { }); return b;
 }
-/** Say what went wrong. When the page may not fetch a model, offer to read it from the downloaded copy of Betterthancapcut. */
-function modelTrouble(e) { if (e.message === 'stopped') return; if (!e.file || !/not allowed/.test(e.message)) return toast(e.message); const name = e.file.split('/').pop(); toast(`${e.message} If you have the Betterthancapcut download, pick ${name} from its ${e.file.split('/')[0]} folder.`, ['Choose file', () => pickFiles('', async ([f]) => { if (!f || f.name !== name) return toast('Pick the file called ' + name + '.'); await store('media', 'readwrite', s => s.put({ id: 'file:' + e.file, kind: 'file', blob: f })); toast('Loaded. Try again now.'); }, false)]); }
+/** Say what went wrong. When the page may not fetch a model, offer to read it from the downloaded copy of Offcut. */
+function modelTrouble(e) { if (e.message === 'stopped') return; if (!e.file || !/not allowed/.test(e.message)) return toast(e.message); const name = e.file.split('/').pop(); toast(`${e.message} If you have the Offcut download, pick ${name} from its ${e.file.split('/')[0]} folder.`, ['Choose file', () => pickFiles('', async ([f]) => { if (!f || f.name !== name) return toast('Pick the file called ' + name + '.'); await store('media', 'readwrite', s => s.put({ id: 'file:' + e.file, kind: 'file', blob: f })); toast('Loaded. Try again now.'); }, false)]); }
 function ortWorker(ort) {
   const S = {}; onmessage = async e => { const d = e.data; try {
     if (d.wasm) { ort.env.wasm.numThreads = 1; ort.env.wasm.wasmBinary = d.wasm; return postMessage({ id: d.id }); }

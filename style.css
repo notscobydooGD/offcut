@@ -168,3 +168,9 @@ main{display:contents}#insp,#grip,#tlbar,#rail,#meter,#loopb,#tostart{display:no
 .ks u{position:absolute;bottom:-4px;height:5px;border-radius:3px;background:var(--acc);box-shadow:0 0 0 1px #0009}
 .tgrow{border-radius:8px;background:var(--well);min-width:0}.tgrow>button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:42px;padding:0 12px;text-align:left}.tgrow small{color:var(--dim);font-variant-numeric:tabular-nums}.tgrow.on{box-shadow:0 0 0 1px var(--line) inset}
 .tged{display:grid;gap:10px;padding:4px 12px 12px}.tgsave{display:flex;gap:8px}.tgsave input{flex:1;min-width:0}
+/* Tutorial */
+#tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;background:none;box-shadow:none;border-radius:0;overflow:hidden}#tour::backdrop{background:none}
+.thole{position:absolute;border-radius:12px;box-shadow:0 0 0 2px var(--acc),0 0 0 200vmax rgba(0,0,0,.72);pointer-events:none}.thole.none{box-shadow:0 0 0 200vmax rgba(0,0,0,.72)}
+.tcard{position:absolute;width:min(340px,calc(100vw - 24px));display:grid;gap:8px;padding:16px;border-radius:14px;background:var(--pane);box-shadow:0 0 0 1px var(--line),0 16px 50px #000a}.tcard h2{font-size:19px}.tcard small{color:var(--dim)}.tcard p{line-height:1.45}
+.tprog{display:block;height:3px;border-radius:2px;background:var(--hi);overflow:hidden}.tprog b{display:block;height:100%;background:var(--acc)}.tbar{display:flex;gap:8px;margin-top:4px}.tbar .btn:first-child{margin-right:auto}
+@media(prefers-reduced-motion:no-preference){.thole:not(.none){transition:left .22s,top .22s,width .22s,height .22s}}
